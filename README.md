@@ -19,7 +19,7 @@ This initial interface uses only the Python standard library.
 
 ## Planned work
 
-- Define input signals, output signals, motion elements and process sequence.
+- Project specification completed: [process, signals and motion elements](docs/project_description.md).
 - Select and document a labelled fabric dataset and its usage terms.
 - Prepare independent training, validation and test sets, avoiding source-image leakage.
 - Configure, train, save and evaluate a PyTorch classifier.
