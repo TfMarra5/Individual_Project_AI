@@ -48,3 +48,16 @@ Run `prepare_splits.py` after inspection. It uses seed 42 and targets 70/15/15 p
 | Test | 3,904 | 3,543 | 361 |
 
 CSV manifests and a summary are saved under `data/splits`. Raw images are not moved or copied. Paths in the CSV files are relative to `data/raw`; binary label 0 means normal and 1 means defective. Re-run inspection before splitting whenever raw files change. Keep these splits fixed during model development.
+
+## Full decoding and PyTorch batches
+
+Install Pillow, NumPy and PyTorch in the project virtual environment. Run `validate_images.py` to verify PNG integrity, decode every image, confirm 64x64 dimensions and compare file hashes with the inspection manifest. It writes `data/inspection/image_validation.json` and exits with an error if any image fails. No files are deleted or repaired automatically.
+
+Then run `fabric_dataset.py` to check one batch from each subset. `FabricDataset` reads existing split CSVs, converts images to RGB and scales pixel values to [0, 1]. Each sample has shape (3, 64, 64), with label 0 for normal and 1 for defective. Batches default to 32 images; only training order is shuffled, using seed 42. No augmentation or class weighting is applied yet.
+
+The loader requires a successful validation report and matching manifest hashes for validation and splits. Raw files must remain unchanged after validation. A batch check confirms loading and tensor shapes; it does not measure model performance. These scripts have been syntax-checked; full decoding and batch execution must succeed in the installed environment before training.
+
+```powershell
+.\.venv\Scripts\python.exe validate_images.py
+.\.venv\Scripts\python.exe fabric_dataset.py
+```
