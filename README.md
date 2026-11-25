@@ -20,7 +20,7 @@ This initial interface uses only the Python standard library.
 ## Planned work
 
 - Project specification completed: [process, signals and motion elements](docs/project_description.md).
-- Select and document a labelled fabric dataset and its usage terms.
+- Dataset downloaded and inventoried: [dataset inspection and pending checks](docs/dataset.md).
 - Prepare independent training, validation and test sets, avoiding source-image leakage.
 - Configure, train, save and evaluate a PyTorch classifier.
 - Integrate predictions into the inspection and sorting process.
