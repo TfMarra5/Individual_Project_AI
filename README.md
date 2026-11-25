@@ -44,3 +44,11 @@ The script uses CUDA when available. `FabricCNN` has three convolution blocks an
 Each run saves `config.json`, `history.json` and `best.pt` in its own `models/run_*` folder. The checkpoint with highest validation defective-class F1 is retained, using a fixed sigmoid threshold of 0.5. Training stops after five epochs without improvement by default. Precision, recall, F1 and confusion matrices are recorded; matrix rows are actual labels and columns are predicted labels, ordered normal then defective. Seed 42 is used, but identical results across hardware/software are not guaranteed.
 
 The test subset is not loaded during training. Threshold tuning and final test evaluation remain separate future steps. Local model outputs are excluded from Git.
+
+## Select a validation threshold
+
+Run `python tune_threshold.py --checkpoint models/<run_folder>/best.pt` using the desired training run. The script verifies dataset and validation split hashes, loads only validation images, and compares thresholds from 0.01 to 0.99 in steps of 0.01. It selects maximum defective-class F1; ties prefer the threshold nearest 0.5, then the lower threshold.
+
+The run folder receives `threshold_selection.json` (baseline, selected metrics, confusion matrix and checkpoint hash), `thresholds.csv` (all candidates) and `validation_predictions.csv` (per-image scores and selected predictions). Re-running replaces these analysis reports but leaves weights unchanged. The selected threshold is stored separately from the training checkpoint's original 0.5 setting; future evaluation and inference must use the selection report with its matching checkpoint.
+
+Validation metrics are used for selection and are not an unbiased estimate of final performance. Sigmoid scores are not calibrated defect probabilities. Final test evaluation remains pending.
