@@ -37,7 +37,7 @@ Use class weighting or balanced sampling only on the training set. Keep validati
 
 ## Inspection and split results
 
-The inspection found 25,600 PNG headers with dimensions 64x64, 400 filename source groups and 64 exact duplicate file groups. No unrecognised filenames or invalid PNG headers were found. Full image decoding remains pending.
+The inspection found 25,600 PNG headers with dimensions 64x64, 400 filename source groups and 64 exact duplicate file groups. No unrecognised filenames or invalid PNG headers were found. The subsequent full decoding run validated all 25,600 images with zero errors.
 
 Run `prepare_splits.py` after inspection. It uses seed 42 and targets 70/15/15 percent of independent groups, merging source groups linked by exact duplicates before assignment. Source prefixes are inferred from filenames; original dataset provenance still requires verification. The split checks that paths, source IDs and file hashes do not overlap between subsets and that all five classes are present in each subset.
 
@@ -55,7 +55,7 @@ Install Pillow, NumPy and PyTorch in the project virtual environment. Run `valid
 
 Then run `fabric_dataset.py` to check one batch from each subset. `FabricDataset` reads existing split CSVs, converts images to RGB and scales pixel values to [0, 1]. Each sample has shape (3, 64, 64), with label 0 for normal and 1 for defective. Batches default to 32 images; only training order is shuffled, using seed 42. No augmentation or class weighting is applied yet.
 
-The loader requires a successful validation report and matching manifest hashes for validation and splits. Raw files must remain unchanged after validation. A batch check confirms loading and tensor shapes; it does not measure model performance. These scripts have been syntax-checked; full decoding and batch execution must succeed in the installed environment before training.
+The loader requires a successful validation report and matching manifest hashes for validation and splits. Raw files must remain unchanged after validation. The local batch checks passed for all three subsets with image shape (32, 3, 64, 64) and label shape (32,). These checks confirm loading and tensor shapes; they do not measure model performance. Class weighting is applied by the training script, not by the loader.
 
 ```powershell
 .\.venv\Scripts\python.exe validate_images.py
