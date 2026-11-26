@@ -4,7 +4,7 @@ Individual Project AI: a Python application for a simulated fabric inspection an
 
 ## Current status
 
-Initial Tkinter interface with five tabs. Dataset inspection, grouped splits and image decoding checks are complete. A small PyTorch CNN and training script are implemented; full training and evaluation results are pending. Process simulation and statistics are not implemented yet.
+Initial Tkinter interface with five tabs. Dataset preparation, CNN training, validation threshold selection and baseline test evaluation are complete. See [evaluation results and limitations](docs/evaluation.md). Process simulation, model integration and statistics are not implemented yet.
 
 ## Run on Windows
 
@@ -43,7 +43,7 @@ The script uses CUDA when available. `FabricCNN` has three convolution blocks an
 
 Each run saves `config.json`, `history.json` and `best.pt` in its own `models/run_*` folder. The checkpoint with highest validation defective-class F1 is retained, using a fixed sigmoid threshold of 0.5. Training stops after five epochs without improvement by default. Precision, recall, F1 and confusion matrices are recorded; matrix rows are actual labels and columns are predicted labels, ordered normal then defective. Seed 42 is used, but identical results across hardware/software are not guaranteed.
 
-The test subset is not loaded during training. Threshold tuning and final test evaluation remain separate future steps. Local model outputs are excluded from Git.
+The test subset is not loaded during training. Threshold selection and test evaluation use separate scripts. Local model outputs are excluded from Git.
 
 ## Select a validation threshold
 
@@ -51,4 +51,4 @@ Run `python tune_threshold.py --checkpoint models/<run_folder>/best.pt` using th
 
 The run folder receives `threshold_selection.json` (baseline, selected metrics, confusion matrix and checkpoint hash), `thresholds.csv` (all candidates) and `validation_predictions.csv` (per-image scores and selected predictions). Re-running replaces these analysis reports but leaves weights unchanged. The selected threshold is stored separately from the training checkpoint's original 0.5 setting; future evaluation and inference must use the selection report with its matching checkpoint.
 
-Validation metrics are used for selection and are not an unbiased estimate of final performance. Sigmoid scores are not calibrated defect probabilities. Final test evaluation remains pending.
+Validation metrics are used for selection and are not an unbiased estimate of final performance. Sigmoid scores are not calibrated defect probabilities. Run `python evaluate_model.py --checkpoint models/<run_folder>/best.pt` to evaluate the fixed model and selected threshold on the original test split. See [test results](docs/evaluation.md).
