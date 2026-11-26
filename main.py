@@ -2,6 +2,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from sorting_view import SortingView
+from statistics_view import StatisticsView
 
 from PIL import Image, ImageTk
 
@@ -27,7 +28,7 @@ class FabricApp:
 
         ttk.Label(
             root,
-            text="AI image inspection — conveyor and PLC simulation pending",
+            text="AI fabric inspection and sorting — educational simulation",
         ).pack(anchor="w", padx=24, pady=(0, 20))
 
         notebook = ttk.Notebook(root)
@@ -52,6 +53,10 @@ class FabricApp:
                 self.sorting_view = SortingView(
                     frame, lambda: self.inspector
                 )
+            elif title == "Statistics":
+                self.statistics_view = StatisticsView(
+                    frame, self.sorting_view.sim
+                )
             else:
                 ttk.Label(
                     frame, text=title, font=("Segoe UI", 18, "bold")
@@ -64,9 +69,10 @@ class FabricApp:
         self.root.after(100, self.load_model)
 
     def close(self):
+        self.statistics_view.close()
         self.sorting_view.close()
         self.root.destroy()
-
+        
     def build_inspection(self, frame):
         ttk.Label(
             frame, text="Image Inspection", font=("Segoe UI", 18, "bold")
