@@ -85,7 +85,7 @@ class PLCView:
             result = "DEFECTIVE" if piece.defective else "NORMAL"
         signals["inspection_result"] = result
 
-        for name, value in signals.items():
+        for name, value in sorted(signals.items()):
             tag = ""
             if isinstance(value, bool):
                 text = "TRUE" if value else "FALSE"
