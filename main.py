@@ -3,6 +3,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from sorting_view import SortingView
 from statistics_view import StatisticsView
+from plc_view import PLCView
 
 from PIL import Image, ImageTk
 
@@ -57,6 +58,10 @@ class FabricApp:
                 self.statistics_view = StatisticsView(
                     frame, self.sorting_view.sim
                 )
+            elif title == "PLC Simulation":
+                self.plc_view = PLCView(
+                    frame, self.sorting_view.sim
+                )
             else:
                 ttk.Label(
                     frame, text=title, font=("Segoe UI", 18, "bold")
@@ -69,6 +74,7 @@ class FabricApp:
         self.root.after(100, self.load_model)
 
     def close(self):
+        self.plc_view.close()
         self.statistics_view.close()
         self.sorting_view.close()
         self.root.destroy()
