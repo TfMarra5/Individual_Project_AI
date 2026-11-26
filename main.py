@@ -1,6 +1,7 @@
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
+from sorting_view import SortingView
 
 from PIL import Image, ImageTk
 
@@ -47,6 +48,10 @@ class FabricApp:
             if title == "Inspection":
                 self.build_inspection(frame)
                 notebook.select(frame)
+            elif title == "Sorting":
+                self.sorting_view = SortingView(
+                    frame, lambda: self.inspector
+                )
             else:
                 ttk.Label(
                     frame, text=title, font=("Segoe UI", 18, "bold")
@@ -55,7 +60,12 @@ class FabricApp:
                     frame, text=description, wraplength=700
                 ).pack(anchor="w", pady=16)
 
+        self.root.protocol("WM_DELETE_WINDOW", self.close)
         self.root.after(100, self.load_model)
+
+    def close(self):
+        self.sorting_view.close()
+        self.root.destroy()
 
     def build_inspection(self, frame):
         ttk.Label(
