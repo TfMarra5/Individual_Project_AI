@@ -1,35 +1,206 @@
 import tkinter as tk
-from tkinter import ttk
+from pathlib import Path
+from tkinter import filedialog, messagebox, ttk
+
+from PIL import Image, ImageTk
+
+from fabric_inference import FabricInspector
+
+
+ROOT = Path(__file__).resolve().parent
+
+
+class FabricApp:
+    def __init__(self, root):
+        self.root = root
+        self.inspector = None
+        self.preview_photo = None
+
+        root.title("Fabric Inspection — Individual Project AI")
+        root.geometry("1000x750")
+        root.minsize(850, 700)
+
+        ttk.Label(
+            root, text="Fabric Inspection", font=("Segoe UI", 24, "bold")
+        ).pack(anchor="w", padx=24, pady=(20, 4))
+
+        ttk.Label(
+            root,
+            text="AI image inspection — conveyor and PLC simulation pending",
+        ).pack(anchor="w", padx=24, pady=(0, 20))
+
+        notebook = ttk.Notebook(root)
+        notebook.pack(fill="both", expand=True, padx=24, pady=(0, 24))
+
+        screens = {
+            "Main": "Production overview and start/stop controls will appear here.",
+            "Inspection": None,
+            "Sorting": "The conveyor and reject actuator simulation will appear here.",
+            "Statistics": "Production counts and inspection history will appear here.",
+            "PLC Simulation": "Simulated sensor inputs and actuator outputs will appear here.",
+        }
+
+        for title, description in screens.items():
+            frame = ttk.Frame(notebook, padding=24)
+            notebook.add(frame, text=title)
+
+            if title == "Inspection":
+                self.build_inspection(frame)
+                notebook.select(frame)
+            else:
+                ttk.Label(
+                    frame, text=title, font=("Segoe UI", 18, "bold")
+                ).pack(anchor="w")
+                ttk.Label(
+                    frame, text=description, wraplength=700
+                ).pack(anchor="w", pady=16)
+
+        self.root.after(100, self.load_model)
+
+    def build_inspection(self, frame):
+        ttk.Label(
+            frame, text="Image Inspection", font=("Segoe UI", 18, "bold")
+        ).pack(anchor="w")
+
+        self.model_status = tk.StringVar(value="Loading model...")
+        ttk.Label(
+            frame, textvariable=self.model_status, wraplength=740
+        ).pack(anchor="w", pady=(8, 12))
+
+        self.load_button = ttk.Button(
+            frame,
+            text="Load image and inspect",
+            command=self.inspect_image,
+            state="disabled",
+        )
+        self.load_button.pack(anchor="w")
+
+        self.file_text = tk.StringVar(value="No image selected.")
+        ttk.Label(
+            frame, textvariable=self.file_text, wraplength=740
+        ).pack(anchor="w", pady=(10, 12))
+
+        content = ttk.Frame(frame)
+        content.pack(fill="x")
+
+        self.preview = tk.Label(
+            content,
+            text="64 x 64 image preview",
+            background="#e5e7eb",
+            foreground="#111827",
+        )
+        self.preview.pack(side="left", padx=(0, 24))
+
+        details = ttk.Frame(content)
+        details.pack(side="left", fill="both", expand=True)
+
+        self.result_text = tk.StringVar(value="Prediction: —")
+        self.score_text = tk.StringVar(value="Defect score (sigmoid): —")
+        self.threshold_text = tk.StringVar(value="Threshold: —")
+
+        ttk.Label(
+            details,
+            textvariable=self.result_text,
+            font=("Segoe UI", 18, "bold"),
+        ).pack(anchor="w", pady=(0, 16))
+        ttk.Label(
+            details, textvariable=self.score_text
+        ).pack(anchor="w", pady=4)
+        ttk.Label(
+            details, textvariable=self.threshold_text
+        ).pack(anchor="w", pady=4)
+        ttk.Label(
+            details,
+            text="Decision: score >= threshold → defective",
+            wraplength=400,
+        ).pack(anchor="w", pady=(12, 4))
+
+        ttk.Label(
+            frame,
+            text=(
+                "Input: 64x64 patch, RGB, float32 / 255. "
+                "The preview is enlarged for display only."
+            ),
+            wraplength=740,
+        ).pack(anchor="w", pady=(20, 8))
+
+        ttk.Label(
+            frame,
+            text=(
+                "Academic baseline: defects may be missed. "
+                "The sigmoid score is not a calibrated probability."
+            ),
+            wraplength=740,
+        ).pack(anchor="w")
+
+    def load_model(self):
+        try:
+            self.inspector = FabricInspector()
+        except Exception as exc:
+            self.model_status.set("Model unavailable. Inspection disabled.")
+            messagebox.showerror(
+                "Model loading error", str(exc), parent=self.root
+            )
+            return
+
+        self.model_status.set(
+            f"Model ready | CPU | Epoch {self.inspector.epoch} | "
+            "Checkpoint SHA-256 verified"
+        )
+        self.threshold_text.set(
+            f"Threshold: {self.inspector.threshold:.2f}"
+        )
+        self.load_button.configure(state="normal")
+
+    def clear_result(self):
+        self.preview.configure(image="", text="64 x 64 image preview")
+        self.preview_photo = None
+        self.result_text.set("Prediction: —")
+        self.score_text.set("Defect score (sigmoid): —")
+
+    def inspect_image(self):
+        dataset_dir = ROOT / "data" / "raw"
+        path = filedialog.askopenfilename(
+            parent=self.root,
+            title="Select a 64x64 fabric patch",
+            initialdir=str(dataset_dir if dataset_dir.exists() else ROOT),
+            filetypes=[
+                ("Image files", "*.png *.jpg *.jpeg *.bmp *.tif *.tiff"),
+                ("All files", "*.*"),
+            ],
+        )
+        if not path:
+            return
+
+        self.clear_result()
+        self.file_text.set(f"File: {Path(path).name}")
+
+        try:
+            result = self.inspector.predict(path)
+            preview = result["image"].resize(
+                (256, 256), Image.Resampling.NEAREST
+            )
+            self.preview_photo = ImageTk.PhotoImage(
+                preview, master=self.root
+            )
+            self.preview.configure(image=self.preview_photo, text="")
+
+            label = "DEFECTIVE" if result["label"] else "NORMAL"
+            self.result_text.set(f"Prediction: {label}")
+            self.score_text.set(
+                f"Defect score (sigmoid): {result['score']:.6f}"
+            )
+        except Exception as exc:
+            self.clear_result()
+            self.file_text.set(f"Could not inspect: {Path(path).name}")
+            messagebox.showerror(
+                "Inspection error", str(exc), parent=self.root
+            )
 
 
 def main():
     root = tk.Tk()
-    root.title("Fabric Inspection — Individual Project AI")
-    root.geometry("1000x650")
-    root.minsize(800, 500)
-
-    ttk.Label(
-        root, text="Fabric Inspection", font=("Segoe UI", 24, "bold")
-    ).pack(anchor="w", padx=24, pady=(20, 4))
-    ttk.Label(
-        root, text="Initial interface — AI model and PLC simulation not yet connected"
-    ).pack(anchor="w", padx=24, pady=(0, 20))
-
-    notebook = ttk.Notebook(root)
-    notebook.pack(fill="both", expand=True, padx=24, pady=(0, 24))
-    screens = {
-        "Main": "Production overview and start/stop controls will appear here.",
-        "Inspection": "Fabric images and model predictions will appear here.",
-        "Sorting": "The conveyor and reject actuator simulation will appear here.",
-        "Statistics": "Production counts and inspection history will appear here.",
-        "PLC Simulation": "Simulated sensor inputs and actuator outputs will appear here.",
-    }
-    for title, description in screens.items():
-        frame = ttk.Frame(notebook, padding=24)
-        notebook.add(frame, text=title)
-        ttk.Label(frame, text=title, font=("Segoe UI", 18, "bold")).pack(anchor="w")
-        ttk.Label(frame, text=description, wraplength=700).pack(anchor="w", pady=16)
-
+    FabricApp(root)
     root.mainloop()
 
 
