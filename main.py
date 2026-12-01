@@ -5,6 +5,7 @@ from sorting_view import SortingView
 from statistics_view import StatisticsView
 from plc_view import PLCView
 from main_view import MainView
+from ui_theme import ThemeManager
 
 from PIL import Image, ImageTk
 
@@ -21,17 +22,50 @@ class FabricApp:
         self.preview_photo = None
 
         root.title("Fabric Inspection — Individual Project AI")
-        root.geometry("1000x750")
-        root.minsize(850, 700)
+        root.geometry("1100x850")
+        root.minsize(1000, 800)
+
+        self.theme = ThemeManager(root)
+        self.theme_name = tk.StringVar(value="Light")
+        self.theme.apply(self.theme_name.get())
+
+        header = ttk.Frame(root, style="Header.TFrame")
+        header.pack(fill="x", padx=24, pady=(20, 20))
+
+        heading = ttk.Frame(header, style="Header.TFrame")
+        heading.pack(side="left", fill="x", expand=True)
 
         ttk.Label(
-            root, text="Fabric Inspection", font=("Segoe UI", 24, "bold")
-        ).pack(anchor="w", padx=24, pady=(20, 4))
+            heading,
+            text="Fabric Inspection",
+            font=("Segoe UI", 26, "bold"),
+            style="Header.TLabel",
+        ).pack(anchor="w")
 
         ttk.Label(
-            root,
+            heading,
             text="AI fabric inspection and sorting — educational simulation",
-        ).pack(anchor="w", padx=24, pady=(0, 20))
+            style="Subtitle.TLabel",
+        ).pack(anchor="w", pady=(6, 0))
+
+        theme_controls = ttk.Frame(header, style="Header.TFrame")
+        theme_controls.pack(side="right", padx=(16, 0))
+
+        ttk.Label(
+            theme_controls,
+            text="Appearance",
+            style="Subtitle.TLabel",
+        ).pack(anchor="w", pady=(0, 5))
+
+        theme_selector = ttk.Combobox(
+            theme_controls,
+            textvariable=self.theme_name,
+            values=("Light", "Dark"),
+            state="readonly",
+            width=10,
+        )
+        theme_selector.pack()
+        theme_selector.bind("<<ComboboxSelected>>", self.change_theme)
 
         notebook = ttk.Notebook(root)
         notebook.pack(fill="both", expand=True, padx=24, pady=(0, 24))
@@ -74,9 +108,22 @@ class FabricApp:
 
         self.main_view = MainView(self.main_frame, self.sorting_view)
         notebook.select(self.main_frame)
+        
+        self.change_theme()
 
         self.root.protocol("WM_DELETE_WINDOW", self.close)
         self.root.after(100, self.load_model)
+
+    def change_theme(self, event=None):
+        self.theme.apply(self.theme_name.get())
+        colors = self.theme.colors
+
+        self.preview.configure(
+            background=colors["canvas"],
+            foreground=colors["muted"],
+        )
+        self.sorting_view.apply_theme(colors)
+        self.plc_view.apply_theme(colors)
 
     def close(self):
         self.plc_view.close()
@@ -99,6 +146,7 @@ class FabricApp:
             text="Load image and inspect",
             command=self.inspect_image,
             state="disabled",
+            style="Accent.TButton",
         )
         self.load_button.pack(anchor="w")
 

@@ -22,7 +22,10 @@ class MainView:
             ("Reset", self.sorting.reset),
         ]:
             ttk.Button(
-                controls, text=text, command=command
+                controls,
+                text=text,
+                command=command,
+                style="Accent.TButton" if text == "Start / Resume" else "TButton",
             ).pack(side="left", padx=(0, 6))
 
         ttk.Checkbutton(

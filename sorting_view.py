@@ -3,6 +3,7 @@ from pathlib import Path
 import time
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
+from ui_theme import PALETTES
 
 from process_simulation import ProcessSimulation, State
 
@@ -15,6 +16,7 @@ class SortingView:
         self.frame = frame
         self.get_inspector = get_inspector
         self.sim = ProcessSimulation()
+        self.colors = PALETTES["Light"]
         self.selected_path = None
         self.future = None
         self.request_id = None
@@ -38,7 +40,10 @@ class SortingView:
             ("Reset", self.reset),
         ]:
             ttk.Button(
-                controls, text=text, command=command
+                controls,
+                text=text,
+                command=command,
+                style="Accent.TButton" if text == "Start / Resume" else "TButton",
             ).pack(side="left", padx=(0, 6))
 
         self.estop = tk.BooleanVar(value=False)
@@ -214,8 +219,14 @@ class SortingView:
         self.render()
         self.after_id = self.frame.after(50, self.update)
 
+    def apply_theme(self, colors):
+        self.colors = colors
+        self.canvas.configure(background=colors["canvas"])
+        self.render()
+
     def render(self):
         sim = self.sim
+        p = self.colors
 
         if sim.piece is None:
             self.result.set("No active piece. See Statistics for history.")
@@ -226,6 +237,7 @@ class SortingView:
             f"Motor: {sim.conveyor_motor} | "
             f"Pusher home: {sim.pusher_home}"
         )
+
         rate = sim.rejection_rate
         rate_text = "N/A" if rate is None else f"{rate:.1%}"
         self.counts.set(
@@ -243,7 +255,9 @@ class SortingView:
             return left + (right - left) * position / 100.0
 
         canvas.create_rectangle(
-            left, 100, right, 160, fill="#cbd5e1", outline="#64748b"
+            left, 100, right, 160,
+            fill=p["belt"],
+            outline=p["border"],
         )
 
         for position, name in [
@@ -253,24 +267,32 @@ class SortingView:
             (100, "Accepted"),
         ]:
             px = x(position)
-            canvas.create_line(px, 80, px, 170, dash=(4, 4))
+            canvas.create_line(
+                px, 80, px, 170,
+                dash=(4, 4),
+                fill=p["muted"],
+            )
             canvas.create_text(
-                px, 65, text=name, fill="#0f172a"
+                px, 65, text=name, fill=p["text"]
             )
 
         sort_x = x(70)
         canvas.create_rectangle(
             sort_x - 40, 215, sort_x + 40, 265,
-            fill="#fecaca", outline="#991b1b",
+            fill=p["reject_bg"],
+            outline=p["reject_text"],
         )
         canvas.create_text(
-            sort_x, 245, text="Reject bin", fill="#7f1d1d"
+            sort_x, 245,
+            text="Reject bin",
+            fill=p["reject_text"],
         )
 
         extension = sim.pusher_position * 75
         canvas.create_rectangle(
             sort_x - 8, 85, sort_x + 8, 100 + extension,
-            fill="#475569",
+            fill=p["actuator"],
+            outline=p["border"],
         )
 
         if sim.piece is not None and not sim.piece.counted:
@@ -282,16 +304,21 @@ class SortingView:
             )
             px = x(piece.position)
             py = 130
+
             if sim.state == State.EXTENDING:
                 py += sim.pusher_position * 90
 
             canvas.create_rectangle(
                 px - 17, py - 17, px + 17, py + 17,
-                fill=color, outline="#0f172a",
+                fill=color,
+                outline=p["text"],
             )
             canvas.create_text(
-                px, py, text=str(piece.piece_id), fill="#0f172a"
+                px, py,
+                text=str(piece.piece_id),
+                fill="#0f172a",
             )
+
 
     def close(self):
         self.closed = True

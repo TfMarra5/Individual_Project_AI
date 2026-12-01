@@ -82,6 +82,11 @@ class PLCView:
 
         self.refresh()
 
+    def apply_theme(self, colors):
+        self.table.tag_configure("true", foreground=colors["true"])
+        self.table.tag_configure("false", foreground=colors["muted"])
+
+
     def set_conveyor_jam(self):
         self.simulation.conveyor_jammed = self.jam_enabled.get()
 
