@@ -120,5 +120,64 @@ class ProcessTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             sim.start()
         self.assertFalse(sim.running)
+        
+    def test_pusher_conflict_blocks_motion_and_recovery(self):
+        sim = ProcessSimulation()
+        sim.start()
+        sim.load_piece("example.png")
+        sim.tick(0.1)
+        position = sim.piece.position
+
+        sim.set_pusher_sensor_conflict(True)
+
+        self.assertTrue(sim.pusher_home)
+        self.assertTrue(sim.pusher_extended)
+        self.assertEqual(sim.state, State.FAULT)
+        self.assertFalse(sim.conveyor_motor)
+        self.assertFalse(sim.reject_pusher)
+
+        sim.tick(0.2)
+        self.assertEqual(sim.piece.position, position)
+        self.assertEqual((sim.accepted, sim.rejected), (0, 0))
+
+        for action in (sim.start, sim.reset, sim.remove_faulted_piece):
+            with self.assertRaises(ValueError):
+                action()
+
+        sim.set_pusher_sensor_conflict(False)
+        self.assertEqual(sim.state, State.FAULT)
+        self.assertFalse(sim.running)
+
+        sim.remove_faulted_piece()
+        sim.reset()
+        self.assertEqual(sim.state, State.IDLE)
+        self.assertFalse(sim.running)
+        self.assertEqual(sim.aborted, 1)
+
+    def test_pusher_conflict_during_extension_does_not_count_rejection(self):
+        sim, piece_id = self.prepare_piece()
+        sim.submit_result(piece_id, 0.9, 0.61)
+        self.advance_until(sim, State.EXTENDING)
+        sim.tick(0.2)
+        self.assertFalse(sim.pusher_home)
+
+        sim.set_pusher_sensor_conflict(True)
+        sim.tick(0.05)
+        self.assertEqual(sim.rejected, 0)
+        self.assertEqual(sim.state, State.FAULT)
+
+        sim.set_pusher_sensor_conflict(False)
+        with self.assertRaises(ValueError):
+            sim.remove_faulted_piece()
+
+        for _ in range(30):
+            sim.tick(0.05)
+
+        self.assertTrue(sim.pusher_home)
+        sim.remove_faulted_piece()
+        sim.reset()
+        self.assertEqual(sim.aborted, 1)
+        self.assertEqual(sim.rejected, 0)
+
 if __name__ == "__main__":
     unittest.main()

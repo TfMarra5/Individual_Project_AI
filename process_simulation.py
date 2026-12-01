@@ -60,14 +60,15 @@ class ProcessSimulation:
         self.aborted = 0
         self.history = []
         self.conveyor_jammed = False
+        self.pusher_sensor_conflict = False       
 
     @property
     def pusher_home(self):
-        return self.pusher_position <= 0.0
+        return self.pusher_sensor_conflict or self.pusher_position <= 0.0
 
     @property
     def pusher_extended(self):
-        return self.pusher_position >= 1.0
+        return self.pusher_sensor_conflict or self.pusher_position >= 1.0
 
     @property
     def conveyor_motor(self):
@@ -105,10 +106,11 @@ class ProcessSimulation:
             "exit_sensor": position == self.EXIT_POSITION,
             "reject_sensor": self.pusher_extended and self.piece is not None,
             "pusher_home": self.pusher_home,
+            "pusher_sensor_conflict": self.pusher_sensor_conflict,
             "pusher_extended": self.pusher_extended,
-            "conveyor_motor": self.conveyor_motor,
+            "conveyor_motor": self.conveyor_motor and not self.pusher_sensor_conflict,
             "camera_trigger": self.camera_trigger,
-            "reject_pusher": self.reject_pusher,
+            "reject_pusher": self.reject_pusher and not self.pusher_sensor_conflict,
             "running_light": self.running,
             "fault_light": self.state == State.FAULT,
             "alarm_message": self.alarm,
@@ -124,7 +126,14 @@ class ProcessSimulation:
         self.state = state
         self.phase_elapsed = 0.0
 
+    def set_pusher_sensor_conflict(self, active):
+        self.pusher_sensor_conflict = bool(active)
+        if self.pusher_sensor_conflict:
+            self.fail("Contradictory pusher limit switches.")
+
     def start(self):
+        if self.pusher_sensor_conflict:
+            raise ValueError("Clear the pusher sensor conflict first.")
         if self.emergency_stop or self.state == State.FAULT:
             raise ValueError("Clear the fault and reset before starting.")
         if not self.pusher_home:
@@ -138,6 +147,8 @@ class ProcessSimulation:
         self.camera_trigger = False
 
     def load_piece(self, image_path):
+        if self.pusher_sensor_conflict:
+            raise ValueError("Clear the pusher sensor conflict first.")
         if not self.running or self.state != State.IDLE or self.piece:
             raise ValueError("Loading requires a running, empty, idle line.")
         if not self.pusher_home:
@@ -194,6 +205,8 @@ class ProcessSimulation:
         })
 
     def remove_faulted_piece(self):
+        if self.pusher_sensor_conflict:
+            raise ValueError("Clear the pusher sensor conflict first.")
         if self.state != State.FAULT:
             raise ValueError("Manual removal is only available during a fault.")
         if not self.pusher_home:
@@ -206,6 +219,8 @@ class ProcessSimulation:
             self.piece = None
 
     def reset(self):
+        if self.pusher_sensor_conflict:
+            raise ValueError("Clear the pusher sensor conflict first.")
         if self.state != State.FAULT:
             return
         if self.conveyor_jammed:
@@ -225,6 +240,9 @@ class ProcessSimulation:
 
         self.simulation_time += dt
         self.camera_trigger = False
+        
+        if self.pusher_sensor_conflict and self.state != State.FAULT:
+            self.fail("Contradictory pusher limit switches.")
 
         # A disabled valve retracts the simulated pusher, including on Stop.
         if not self.reject_pusher:

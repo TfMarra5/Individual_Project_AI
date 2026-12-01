@@ -26,6 +26,16 @@ class PLCView:
             command=self.set_conveyor_jam,
         ).pack(anchor="w", pady=(0, 12))
 
+        self.conflict_enabled = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            frame,
+            text="Inject fault: contradictory pusher sensors",
+            variable=self.conflict_enabled,
+            command=lambda: self.simulation.set_pusher_sensor_conflict(
+                self.conflict_enabled.get()
+            ),
+        ).pack(anchor="w", pady=(0, 12))
+
         container = ttk.Frame(frame)
         container.pack(fill="both", expand=True)
 
