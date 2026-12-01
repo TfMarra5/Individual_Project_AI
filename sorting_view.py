@@ -216,6 +216,10 @@ class SortingView:
 
     def render(self):
         sim = self.sim
+
+        if sim.piece is None:
+            self.result.set("No active piece. See Statistics for history.")
+
         self.status.set(
             f"State: {sim.state.value} | "
             f"Running: {sim.running} | "
