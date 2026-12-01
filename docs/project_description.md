@@ -42,6 +42,7 @@ Commands are implemented as Python method calls from interface buttons, rather t
 | Reset | Clear a latched fault after recovery conditions are satisfied |
 | Emergency stop | Disable motion commands and latch a fault |
 | Inject fault: conveyor jam | Prevent conveyor movement while preserving the motor command until timeout |
+| Inject fault: contradictory pusher sensors | Force both pusher limit signals TRUE and immediately latch a fault |
 
 Main and Sorting share the same controller and operator state.
 
@@ -55,8 +56,9 @@ These are application names, not physical PLC addresses.
 | conveyor_jammed | Boolean | Injected conveyor obstruction |
 | inspection_sensor | Boolean | Piece position equals the inspection position |
 | sorting_sensor | Boolean | Piece position equals the sorting position |
-| pusher_home | Boolean | Pusher is fully retracted |
-| pusher_extended | Boolean | Pusher is fully extended |
+| pusher_home | Boolean | Pusher is fully retracted, or forced TRUE during sensor conflict injection |
+| pusher_extended | Boolean | Pusher is fully extended, or forced TRUE during sensor conflict injection |
+| pusher_sensor_conflict | Boolean | Injected contradiction between pusher limit switches |
 | exit_sensor | Boolean | Active piece position equals the accepted exit |
 | reject_sensor | Boolean | Pusher is fully extended while a piece is present |
 | image_path | String or unavailable | Image associated with the active piece |
@@ -106,7 +108,7 @@ The conveyor can move only when the sequence is running, emergency stop is inact
 
 The conveyor remains stopped during pusher extension and retraction.
 
-Start is blocked during a latched fault, emergency stop, conveyor jam or while the pusher is away from home.
+Start is blocked during a latched fault, emergency stop, conveyor jam, pusher sensor conflict or while the pusher is away from home. A pusher sensor conflict disables both conveyor and pusher commands regardless of the reported home signal.
 
 Speed, pusher duration and timeout values are configurable through the controller constructor. They are not currently exposed as interface settings.
 
@@ -136,7 +138,7 @@ Fault recovery requires:
 
 1. Clearing the fault cause.
 2. Waiting for the pusher to return home.
-3. Explicitly removing the active piece.
+3. Explicitly removing the active piece, if one is present.
 4. Pressing Reset.
 5. Pressing Start separately to resume operation.
 
@@ -148,7 +150,11 @@ The default inference timeout is 10 simulated seconds. The movement timeout is 1
 
 Conveyor jam injection prevents position updates. If the current transport phase exceeds its timeout, the controller disables the motor command and latches `Movement timeout.` Reset remains blocked until the jam is cleared.
 
-Contradictory pusher limit switches and independent sensor-failure injection remain planned extensions.
+Contradictory pusher limit switches can be injected from PLC Simulation. Both limit signals become TRUE and the controller immediately latches a fault, including when the line is empty. Start, loading, manual piece removal and Reset are blocked while the conflict is active.
+
+Clearing the injection restores position-derived sensor readings but leaves the fault latched. Recovery requires the pusher to be home, removal of any active piece and Reset. A separate Start command is required. A conflict before rejection confirmation must not increment the rejected counter.
+
+Independent sensor-failure injection is not implemented.
 
 These behaviours describe an educational simulation. A real machine requires independent hardware safety functions and a machine-specific risk assessment. The Python application is not a safety controller.
 
@@ -160,7 +166,7 @@ These behaviours describe an educational simulation. A real machine requires ind
 | Inspection | Standalone image preview, score, threshold and classification |
 | Sorting | Conveyor animation, piece ID, pusher, controls, result and counters |
 | Statistics | Accepted, rejected and aborted counts, rejection rate and history |
-| PLC Simulation | Alphabetically ordered live signals and conveyor jam injection |
+| PLC Simulation | Alphabetically ordered live signals, conveyor jam and contradictory pusher sensor injection |
 
 Inspection and Sorting provide the two process views. The Inspection tab currently operates independently: it does not automatically display the active conveyor piece or add entries to production history.
 
@@ -194,7 +200,7 @@ See [dataset documentation](dataset.md) and [evaluation report](evaluation.md).
 
 ## Verification
 
-Eight automated controller tests have passed:
+Ten automated controller tests have passed:
 
 - Normal-piece counting exactly once.
 - Rejection counting and pause during retraction.
@@ -203,15 +209,18 @@ Eight automated controller tests have passed:
 - Rejection of an incorrect inference piece ID.
 - Inference timeout.
 - Conveyor jam timeout and recovery.
-- Start blocking while jammed.
+- Pusher sensor conflict blocking motion and recovery commands.
+- Conflict during pusher extension without false rejection counts.
 
 The tests use synthetic scores and do not evaluate the classifier. Conveyor/pusher interlocking is also checked while advancing the simulated sequence in the cycle tests.
 
 Manual checks have demonstrated image classification, invalid-size rejection, accepted and rejected cycles, emergency fault latching, aborted-piece history and live PLC signal display. Conveyor stopping during jam injection has been observed; the complete manual jam timeout and recovery sequence should be included in the final demonstration checklist.
 
+A manual check with no active piece demonstrated contradictory pusher signals, immediate fault latching, persistence of the fault after clearing the injection, and return to idle after Reset.
+
 ## Remaining work
 
-- Implement and test the planned contradictory-limit-switch and sensor-failure scenarios.
+- Consider independent sensor-failure injection as a further extension.
 - Complete final integration checks, including controls shared between Main and Sorting.
 - Confirm dataset provenance and licensing.
 - Document the exact environment and artifact reproduction procedure.

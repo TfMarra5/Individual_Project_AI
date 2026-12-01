@@ -14,7 +14,7 @@ Implemented features:
 - Conveyor jam injection and movement timeout.
 - Session counters and per-piece production history.
 - Live PLC simulation signals displayed alphabetically.
-- Eight automated controller tests.
+- Ten automated controller tests.
 
 The application is an educational simulation. No physical camera, conveyor or PLC is connected. Real OPC UA communication with an S7-1500 is an optional extension.
 
@@ -68,7 +68,7 @@ The interface requires 64x64 image patches. It converts them to RGB and float32,
 | Inspection | Standalone image preview and classification |
 | Sorting | Animated conveyor, camera position and reject pusher |
 | Statistics | Session counts, rejection rate and piece history |
-| PLC Simulation | Live controller signals and conveyor jam injection |
+| PLC Simulation | Live controller signals, conveyor jam and contradictory pusher sensor injection |
 
 Standalone inspection does not add a piece to the conveyor or production statistics.
 
@@ -94,15 +94,19 @@ Emergency stop disables motion commands and latches a fault. Releasing it alone 
 
 Recovery sequence:
 
-1. Clear the fault cause, including emergency stop or conveyor jam.
+1. Clear the fault cause, including emergency stop, conveyor jam or pusher sensor conflict.
 2. Wait for the pusher to return home.
-3. Remove the active piece using Remove piece.
+3. If a piece is present, remove it using Remove piece.
 4. Press Reset.
 5. Press Start separately when ready.
 
 An unfinished removed piece is recorded as aborted. A piece whose rejection was already confirmed is not also counted as aborted.
 
 To simulate a jam, activate Inject fault: conveyor jam during transport. The motor command remains active but the piece stops moving. The controller enters a fault when the movement timeout expires.
+
+To simulate contradictory limit switches, activate Inject fault: contradictory pusher sensors. Both pusher signals become TRUE, motion commands are disabled and a fault is latched, even with no active piece.
+
+Start, piece removal and Reset are blocked while the conflict is active. Clearing the checkbox restores the simulated sensor readings but does not clear the latched fault. Complete the recovery sequence above.
 
 Default timeouts are 10 simulated seconds for inference and 15 simulated seconds per movement phase. They are constructor parameters in `ProcessSimulation`, not interface settings.
 
@@ -130,7 +134,7 @@ Run:
 python -m unittest test_process_simulation -v
 ```
 
-The eight tests cover:
+The ten tests cover:
 
 - Normal-piece counting.
 - Rejection and pause during pusher retraction.
@@ -140,6 +144,8 @@ The eight tests cover:
 - Inference timeout.
 - Conveyor jam timeout and recovery.
 - Start blocking while jammed.
+- Pusher sensor conflict blocking motion and recovery commands.
+- Sensor conflict during extension without false rejection counts.
 
 These tests use synthetic scores to verify control logic. They do not train or evaluate the classifier.
 
@@ -220,7 +226,7 @@ See [evaluation results and limitations](docs/evaluation.md).
 
 - Confirm dataset provenance, version and license.
 - Reconcile the process specification with implemented behaviour.
-- Add the planned contradictory-limit-switch and sensor-failure scenarios.
+- Independent sensor-failure injection remains a possible extension.
 - Complete final documentation, references and presentation.
 - Check the implementation against the original assignment requirements.
 
