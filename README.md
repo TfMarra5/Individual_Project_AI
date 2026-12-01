@@ -31,6 +31,8 @@ py -3.12 -m venv .venv
 
 This installs the dependencies without pinning versions. It does not reproduce the exact training environment or guarantee a CUDA-enabled PyTorch installation.
 
+See [recorded development environment](docs/environment.md) for the locally installed versions and reproduction limitations.
+
 Datasets, virtual environments and trained weights are excluded from Git. Cloning the repository alone does not provide the trained model.
 
 The application currently expects these local artifacts:
