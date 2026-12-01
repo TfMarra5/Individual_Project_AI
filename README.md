@@ -1,54 +1,235 @@
 # Fabric Inspection with AI
 
-Individual Project AI: a Python application for a simulated fabric inspection and sorting line.
+A Python application that classifies fabric patches and simulates their transport and sorting on an industrial inspection line. Developed for the RTU Individual Project AI.
 
 ## Current status
 
-Initial Tkinter interface with five tabs. Dataset preparation, CNN training, validation threshold selection and baseline test evaluation are complete. See [evaluation results and limitations](docs/evaluation.md). Process simulation, model integration and statistics are not implemented yet.
+Dataset preparation, CNN training, validation threshold selection and baseline test evaluation are complete. The trained model is integrated with a Tkinter interface and a single-piece conveyor simulation.
+
+Implemented features:
+
+- Image inspection with preview, sigmoid score, threshold and classification.
+- Animated transport, inspection and sorting.
+- Start, Stop, emergency stop and fault recovery.
+- Conveyor jam injection and movement timeout.
+- Session counters and per-piece production history.
+- Live PLC simulation signals displayed alphabetically.
+- Eight automated controller tests.
+
+The application is an educational simulation. No physical camera, conveyor or PLC is connected. Real OPC UA communication with an S7-1500 is an optional extension.
+
+## Requirements and local setup
+
+The development environment uses Python 3.12 with Tcl/Tk support, PyTorch, NumPy and Pillow. Training used an NVIDIA RTX 4070 Laptop GPU; application inference currently runs on CPU.
+
+For a new environment:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install torch numpy pillow
+```
+
+This installs the dependencies without pinning versions. It does not reproduce the exact training environment or guarantee a CUDA-enabled PyTorch installation.
+
+Datasets, virtual environments and trained weights are excluded from Git. Cloning the repository alone does not provide the trained model.
+
+The application currently expects these local artifacts:
+
+```text
+models/run_20261125T200445_061427Z/best.pt
+models/run_20261125T200445_061427Z/threshold_selection.json
+```
+
+The default run path is defined in `fabric_inference.py`. To use another run, update `DEFAULT_RUN` and provide its matching checkpoint and threshold report.
+
+Inference verifies the checkpoint SHA-256 and epoch against the report before loading the model.
 
 ## Run on Windows
 
-Install Python with Tcl/Tk support and the Python launcher, then run from the repository directory:
+From the repository directory:
 
 ```powershell
-py -m venv .venv
 .\.venv\Scripts\python.exe main.py
 ```
 
-This initial interface uses only the Python standard library.
+For an existing activated environment:
 
-## Planned work
+```powershell
+python main.py
+```
 
-- Project specification completed: [process, signals and motion elements](docs/project_description.md).
-- Dataset downloaded and inventoried: [dataset inspection and pending checks](docs/dataset.md).
-- Grouped training, validation and test sets prepared with duplicate checks.
-- Configure, train, save and evaluate a PyTorch classifier.
-- Integrate predictions into the inspection and sorting process.
-- Implement main, statistics, inspection, sorting and PLC simulation screens.
-- Prepare the project presentation.
+The interface requires 64x64 image patches. It converts them to RGB and float32, divides pixel values by 255, and preserves the preprocessing used during training. Other image sizes are rejected; preview enlargement does not change model input.
 
-Real OPC UA communication with an S7-1500 PLC is an optional extension.
+## Interface
 
-Datasets, virtual environments and trained weights are excluded from Git. Dataset acquisition and model reproduction instructions will be added when those stages are implemented.
+| Tab | Function |
+| --- | --- |
+| Main | Shared production controls, status, counters and alarms |
+| Inspection | Standalone image preview and classification |
+| Sorting | Animated conveyor, camera position and reject pusher |
+| Statistics | Session counts, rejection rate and piece history |
+| PLC Simulation | Live controller signals and conveyor jam injection |
 
-## Train the classifier
+Standalone inspection does not add a piece to the conveyor or production statistics.
 
-After completing the checks in [dataset preparation](docs/dataset.md), run:
+## Run a sorting cycle
+
+1. Select a 64x64 patch using Main or Sorting.
+2. Press Start / Resume.
+3. The piece moves to the camera position and stops for inference.
+4. The controller associates the result with the piece ID.
+5. A predicted normal piece continues to the accepted exit.
+6. A predicted defective piece is diverted by the reject pusher.
+7. The outcome is recorded and the cycle stops.
+
+The current interface processes one selected piece per Start cycle. Starting again with an empty line processes the selected image as a new piece with a new ID.
+
+The conveyor cannot move while the pusher is away from home. Inference for sorting runs in a worker thread; late results after a fault or piece removal are discarded.
+
+## Stop and fault recovery
+
+Stop pauses the sequence while retaining the current piece. The simulated pusher retracts when its output is disabled. Resume requires the pusher to be home.
+
+Emergency stop disables motion commands and latches a fault. Releasing it alone does not restart the line.
+
+Recovery sequence:
+
+1. Clear the fault cause, including emergency stop or conveyor jam.
+2. Wait for the pusher to return home.
+3. Remove the active piece using Remove piece.
+4. Press Reset.
+5. Press Start separately when ready.
+
+An unfinished removed piece is recorded as aborted. A piece whose rejection was already confirmed is not also counted as aborted.
+
+To simulate a jam, activate Inject fault: conveyor jam during transport. The motor command remains active but the piece stops moving. The controller enters a fault when the movement timeout expires.
+
+Default timeouts are 10 simulated seconds for inference and 15 simulated seconds per movement phase. They are constructor parameters in `ProcessSimulation`, not interface settings.
+
+## Production statistics
+
+The application records piece ID, image name, model score, prediction, outcome and simulation timestamp.
+
+Rejection rate is:
+
+```text
+rejected / (accepted + rejected)
+```
+
+It is unavailable before the first completed piece. Aborted pieces are excluded.
+
+This is a production statistic, not model accuracy. Accepted and rejected outcomes follow model predictions and do not establish the true condition of the fabric.
+
+History and counters are stored only in memory and cleared when the application closes. Timestamps use the accumulated simulation clock, not individual cycle duration or wall-clock time.
+
+## Controller tests
+
+Run:
+
+```powershell
+python -m unittest test_process_simulation -v
+```
+
+The eight tests cover:
+
+- Normal-piece counting.
+- Rejection and pause during pusher retraction.
+- Position and piece preservation during Stop.
+- Emergency-stop recovery.
+- Incorrect inference piece IDs.
+- Inference timeout.
+- Conveyor jam timeout and recovery.
+- Start blocking while jammed.
+
+These tests use synthetic scores to verify control logic. They do not train or evaluate the classifier.
+
+## Dataset and model
+
+The local TILDA 400 patch dataset contains 25,600 images of size 64x64. Labels are binary: normal = 0 and any defect = 1.
+
+| Split | Images | Defective |
+| --- | ---: | ---: |
+| Training | 17,920 | 1,707 |
+| Validation | 3,776 | 362 |
+| Test | 3,904 | 361 |
+
+Splits use source groups inferred from filenames, with groups containing exact duplicates joined before splitting. Seed 42 is used. Source-group provenance and the dataset license/version still require confirmation.
+
+See [dataset preparation](docs/dataset.md).
+
+`FabricCNN` has three convolution blocks and outputs one binary logit. Training uses Adam with learning rate 0.001 and BCEWithLogitsLoss with a positive-class weight calculated only from training labels. This baseline does not use augmentation.
+
+## Training and evaluation workflow
+
+These commands are for reproducing the modelling workflow, not for launching the application. Dataset preparation must be completed first.
 
 ```powershell
 python train_model.py --epochs 20 --batch-size 64 --patience 5
 ```
 
-The script uses CUDA when available. `FabricCNN` has three convolution blocks and outputs one binary logit. Training uses Adam (learning rate 0.001) and BCEWithLogitsLoss with the normal/defective ratio from training as the positive-class weight. Inputs are RGB 64x64 tensors scaled to [0, 1]; no augmentation is used in this first baseline.
+Each run saves `config.json`, `history.json` and `best.pt` in a separate `models/run_*` directory.
 
-Each run saves `config.json`, `history.json` and `best.pt` in its own `models/run_*` folder. The checkpoint with highest validation defective-class F1 is retained, using a fixed sigmoid threshold of 0.5. Training stops after five epochs without improvement by default. Precision, recall, F1 and confusion matrices are recorded; matrix rows are actual labels and columns are predicted labels, ordered normal then defective. Seed 42 is used, but identical results across hardware/software are not guaranteed.
+The best checkpoint is selected by validation defective-class F1 at threshold 0.5. Early stopping defaults to five epochs without improvement. The test subset is not loaded during training.
 
-The test subset is not loaded during training. Threshold selection and test evaluation use separate scripts. Local model outputs are excluded from Git.
+Select the decision threshold using validation only:
 
-## Select a validation threshold
+```text
+python tune_threshold.py --checkpoint models/<run_folder>/best.pt
+```
 
-Run `python tune_threshold.py --checkpoint models/<run_folder>/best.pt` using the desired training run. The script verifies dataset and validation split hashes, loads only validation images, and compares thresholds from 0.01 to 0.99 in steps of 0.01. It selects maximum defective-class F1; ties prefer the threshold nearest 0.5, then the lower threshold.
+Replace `<run_folder>` with the actual run directory.
 
-The run folder receives `threshold_selection.json` (baseline, selected metrics, confusion matrix and checkpoint hash), `thresholds.csv` (all candidates) and `validation_predictions.csv` (per-image scores and selected predictions). Re-running replaces these analysis reports but leaves weights unchanged. The selected threshold is stored separately from the training checkpoint's original 0.5 setting; future evaluation and inference must use the selection report with its matching checkpoint.
+The script compares thresholds from 0.01 to 0.99. It maximizes validation F1; ties prefer the threshold nearest 0.5, then the lower threshold.
 
-Validation metrics are used for selection and are not an unbiased estimate of final performance. Sigmoid scores are not calibrated defect probabilities. Run `python evaluate_model.py --checkpoint models/<run_folder>/best.pt` to evaluate the fixed model and selected threshold on the original test split. See [test results](docs/evaluation.md).
+It writes:
+
+- `threshold_selection.json`
+- `thresholds.csv`
+- `validation_predictions.csv`
+
+The selected threshold is stored separately from the checkpoint's original threshold. Inference and evaluation must use the matching selection report.
+
+Evaluate a fixed model and threshold with:
+
+```text
+python evaluate_model.py --checkpoint models/<run_folder>/best.pt
+```
+
+Do not tune the model or threshold using test results.
+
+## Baseline test results
+
+The integrated run uses checkpoint epoch 16 and validation-selected threshold **0.61**.
+
+| Metric | Test result |
+| --- | ---: |
+| Precision | 66.78% |
+| Recall | 54.57% |
+| F1 | 60.06% |
+| Accuracy | 93.29% |
+| True negatives | 3,445 |
+| False positives | 98 |
+| False negatives | 164 |
+| True positives | 197 |
+
+An always-normal classifier achieves 90.75% accuracy but zero defective-class recall and F1. The baseline misses many defects and is not validated for production. Sigmoid scores are not calibrated probabilities.
+
+See [evaluation results and limitations](docs/evaluation.md).
+
+## Remaining work and limitations
+
+- Confirm dataset provenance, version and license.
+- Reconcile the process specification with implemented behaviour.
+- Add the planned contradictory-limit-switch and sensor-failure scenarios.
+- Complete final documentation, references and presentation.
+- Check the implementation against the original assignment requirements.
+
+The controller currently derives sensor states from simulated positions. The PLC table is periodically refreshed and is not an event recorder; short pulses may not be visible.
+
+The Python application is not a safety controller.
+
+## Project documentation
+
+- [Process specification](docs/project_description.md)
+- [Dataset preparation](docs/dataset.md)
+- [Evaluation](docs/evaluation.md)
