@@ -4,6 +4,7 @@ from tkinter import filedialog, messagebox, ttk
 from sorting_view import SortingView
 from statistics_view import StatisticsView
 from plc_view import PLCView
+from main_view import MainView
 
 from PIL import Image, ImageTk
 
@@ -47,9 +48,10 @@ class FabricApp:
             frame = ttk.Frame(notebook, padding=24)
             notebook.add(frame, text=title)
 
-            if title == "Inspection":
+            if title == "Main":
+                self.main_frame = frame
+            elif title == "Inspection":
                 self.build_inspection(frame)
-                notebook.select(frame)
             elif title == "Sorting":
                 self.sorting_view = SortingView(
                     frame, lambda: self.inspector
@@ -69,6 +71,9 @@ class FabricApp:
                 ttk.Label(
                     frame, text=description, wraplength=700
                 ).pack(anchor="w", pady=16)
+
+        self.main_view = MainView(self.main_frame, self.sorting_view)
+        notebook.select(self.main_frame)
 
         self.root.protocol("WM_DELETE_WINDOW", self.close)
         self.root.after(100, self.load_model)
