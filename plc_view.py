@@ -18,6 +18,14 @@ class PLCView:
             frame, textvariable=self.status, wraplength=740
         ).pack(anchor="w", pady=12)
 
+        self.jam_enabled = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            frame,
+            text="Inject fault: conveyor jam",
+            variable=self.jam_enabled,
+            command=self.set_conveyor_jam,
+        ).pack(anchor="w", pady=(0, 12))
+
         container = ttk.Frame(frame)
         container.pack(fill="both", expand=True)
 
@@ -46,7 +54,7 @@ class PLCView:
         ttk.Label(
             frame,
             text=(
-                "Read-only signals from the same controller used by Sorting. "
+                "Live signals and fault injection for the Sorting controller. "
                 "Operate the line from the Sorting tab. "
                 "This screen is not connected to a physical PLC."
             ),
@@ -63,6 +71,9 @@ class PLCView:
         ).pack(anchor="w")
 
         self.refresh()
+
+    def set_conveyor_jam(self):
+        self.simulation.conveyor_jammed = self.jam_enabled.get()
 
     def refresh(self):
         sim = self.simulation

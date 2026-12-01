@@ -85,6 +85,40 @@ class ProcessTests(unittest.TestCase):
         self.assertEqual(sim.state, State.FAULT)
         self.assertEqual(sim.accepted, 0)
 
+    def test_conveyor_jam_timeout_and_recovery(self):
+        sim = ProcessSimulation(movement_timeout=1.0)
+        sim.start()
+        sim.load_piece("example.png")
+        sim.tick(0.1)
 
+        sim.conveyor_jammed = True
+        position = sim.piece.position
+        sim.tick(0.2)
+
+        self.assertEqual(sim.piece.position, position)
+        self.assertTrue(sim.conveyor_motor)
+
+        sim.tick(0.8)
+        self.assertEqual(sim.state, State.FAULT)
+        self.assertFalse(sim.conveyor_motor)
+        self.assertEqual(sim.alarm, "Movement timeout.")
+        self.assertEqual((sim.accepted, sim.rejected), (0, 0))
+
+        sim.remove_faulted_piece()
+        with self.assertRaises(ValueError):
+            sim.reset()
+
+        sim.conveyor_jammed = False
+        sim.reset()
+        self.assertEqual(sim.state, State.IDLE)
+        self.assertFalse(sim.running)
+        self.assertEqual(sim.aborted, 1)
+
+    def test_conveyor_jam_blocks_start(self):
+        sim = ProcessSimulation()
+        sim.conveyor_jammed = True
+        with self.assertRaises(ValueError):
+            sim.start()
+        self.assertFalse(sim.running)
 if __name__ == "__main__":
     unittest.main()

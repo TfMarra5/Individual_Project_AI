@@ -59,6 +59,7 @@ class ProcessSimulation:
         self.rejected = 0
         self.aborted = 0
         self.history = []
+        self.conveyor_jammed = False
 
     @property
     def pusher_home(self):
@@ -112,9 +113,11 @@ class ProcessSimulation:
             "fault_light": self.state == State.FAULT,
             "alarm_message": self.alarm,
             "piece_id": self.piece.piece_id if self.piece else None,
-            "inference_ready": (
+            "inference_ready":
+             (
                 self.piece is not None and self.piece.defective is not None
             ),
+            "conveyor_jammed": self.conveyor_jammed,
         }
 
     def _transition(self, state):
@@ -126,6 +129,8 @@ class ProcessSimulation:
             raise ValueError("Clear the fault and reset before starting.")
         if not self.pusher_home:
             raise ValueError("Wait until the pusher returns home.")
+        if self.conveyor_jammed:
+            raise ValueError("Clear the conveyor jam before starting.")
         self.running = True
 
     def stop(self):
@@ -203,6 +208,8 @@ class ProcessSimulation:
     def reset(self):
         if self.state != State.FAULT:
             return
+        if self.conveyor_jammed:
+            raise ValueError("Clear the conveyor jam before reset.")
         if self.emergency_stop or not self.pusher_home or self.piece:
             raise ValueError(
                 "Release emergency stop, wait for pusher home, "
@@ -259,7 +266,7 @@ class ProcessSimulation:
                 self._transition(State.IDLE)
             return
 
-        if not self.conveyor_motor:
+        if not self.conveyor_motor or self.conveyor_jammed:
             return
 
         target = {
