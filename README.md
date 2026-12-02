@@ -241,3 +241,4 @@ The Python application is not a safety controller.
 - [Dataset preparation](docs/dataset.md)
 - [Evaluation](docs/evaluation.md)
 - [Manual integration validation](docs/manual_validation.md)
+- [References](docs/references.md)
