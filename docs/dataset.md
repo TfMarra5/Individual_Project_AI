@@ -33,7 +33,7 @@ Keep raw images unchanged. Preserve the original five-class labels in the manife
 
 Verify that filename prefixes identify source images before splitting. All patches from the same source must remain in one subset, including patches stored under different class folders. Check duplicate groups across the planned subsets as well. Do not randomly split individual patches.
 
-Use class weighting or balanced sampling only on the training set. Keep validation and test distributions unaltered, apply augmentation only during training, and select the classification threshold using validation data. No model training has been performed yet.
+Use class weighting or balanced sampling only on the training set. Keep validation and test distributions unaltered, apply augmentation only during training, and select the classification threshold using validation data. Baseline training and evaluation have since been completed; see evaluation.md.
 
 ## Inspection and split results
 
@@ -53,7 +53,7 @@ CSV manifests and a summary are saved under `data/splits`. Raw images are not mo
 
 Install Pillow, NumPy and PyTorch in the project virtual environment. Run `validate_images.py` to verify PNG integrity, decode every image, confirm 64x64 dimensions and compare file hashes with the inspection manifest. It writes `data/inspection/image_validation.json` and exits with an error if any image fails. No files are deleted or repaired automatically.
 
-Then run `fabric_dataset.py` to check one batch from each subset. `FabricDataset` reads existing split CSVs, converts images to RGB and scales pixel values to [0, 1]. Each sample has shape (3, 64, 64), with label 0 for normal and 1 for defective. Batches default to 32 images; only training order is shuffled, using seed 42. No augmentation or class weighting is applied yet.
+Then run `fabric_dataset.py` to check one batch from each subset. `FabricDataset` reads existing split CSVs, converts images to RGB and scales pixel values to [0, 1]. Each sample has shape (3, 64, 64), with label 0 for normal and 1 for defective. Batches default to 32 images; only training order is shuffled, using seed 42. The dataset loader applies no augmentation or class weighting. The training script applies positive-class weighting in the loss function.
 
 The loader requires a successful validation report and matching manifest hashes for validation and splits. Raw files must remain unchanged after validation. The local batch checks passed for all three subsets with image shape (32, 3, 64, 64) and label shape (32,). These checks confirm loading and tensor shapes; they do not measure model performance. Class weighting is applied by the training script, not by the loader.
 

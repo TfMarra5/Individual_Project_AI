@@ -51,14 +51,19 @@ of individual pages consulted during development.
    
    Automated verification of controller states, counters and fault recovery.
 
-## Dataset source — verification pending
+## Dataset reference
 
-The project uses a local collection identified as TILDA 400, containing
-25,600 image patches of size 64x64.
+9. angelolmg. TILDA 400 — 64x64 patches. Kaggle.
+   https://www.kaggle.com/datasets/angelolmg/tilda-400-64x64-patches
 
-The exact download source, distribution version, patch-generation
-provenance and license have not yet been confirmed. A definitive dataset
-citation must be added after this information is verified.
+This distribution is recorded as the source in the project's dataset
+preparation documentation. It is also listed in the assignment slides.
+
+The local collection contains 25,600 patches of size 64x64, retaining
+the original class folders and filenames.
+
+The exact distribution version, license, patch-generation procedure and
+interpretation of filename-based source groups still require verification.
 
 See [dataset documentation](dataset.md).
 
