@@ -55,10 +55,30 @@ Five temporary command-line checks passed:
 These checks used synthetic scores and did not load or evaluate the model.
 They were executed separately from the repository unittest suite.
 
+## Repository controller tests
+
+On 2026-12-02, the following command completed successfully:
+
+```powershell
+python -m unittest test_process_simulation -v
+```
+
+All 10 tests passed. These tests verify controller behaviour using
+synthetic inputs; they do not measure classifier performance.
+
+## Manual conveyor-jam recovery
+
+On 2026-12-02, the operator confirmed the complete sequence:
+
+- Jam injection during transport stopped piece movement.
+- The movement timeout produced a fault and disabled the conveyor motor command.
+- After clearing the jam, Remove piece and Reset returned the controller to idle.
+- The removed piece was recorded as aborted.
+- The line remained stopped until a separate Start command.
+- A new cycle then operated successfully.
+
 ## Checks still to record
 
-- Complete manual conveyor-jam timeout and recovery.
 - Confirm shared Main and Sorting controls during Stop/Resume.
 - Confirm that releasing emergency stop alone does not restart the line.
 - Confirm idle state after Reset and restart only after a separate Start.
-- Capture the current repository unittest results for the final report.
