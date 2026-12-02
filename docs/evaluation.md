@@ -33,3 +33,32 @@ python evaluate_model.py --checkpoint models/run_20261125T200445_061427Z/best.pt
 The script requires the matching `threshold_selection.json`, verifies training/validation hashes, reconstructs the original grouped test split and verifies test image hashes before inference. The older checkpoint did not store a test CSV hash, so reconstruction checks it against the deterministic split algorithm and original manifest. The test hash is recorded in the evaluation report.
 
 `test_evaluation.json` and `test_predictions.csv` are stored beside the checkpoint, excluded from Git. Re-running reproduces evaluation and replaces these reports; it does not retrain or search thresholds. Sigmoid scores are not calibrated probabilities. Dataset source-group provenance and license verification remain open as described in `dataset.md`.
+
+## Evaluation figures
+
+Generate the figures from the saved run artifacts:
+
+```powershell
+python -m pip install matplotlib
+python plot_evaluation.py
+```
+
+The script verifies the checkpoint and threshold-report hashes and
+checks saved predictions against the fixed threshold and reported
+confusion matrix. It performs no training or model inference.
+
+![Training and validation loss](figures/baseline/training_validation_loss.png)
+
+The vertical line marks the checkpoint selected by validation F1,
+not necessarily the epoch with the lowest validation loss.
+
+![Test confusion matrix](figures/baseline/test_confusion_matrix.png)
+
+![Test ROC curve](figures/baseline/test_roc_curve.png)
+
+ROC AUC describes score ranking across thresholds. The highlighted point
+uses the previously fixed threshold of 0.61. The test ROC must not be used
+to choose a new operating threshold.
+
+The computed AUC, operating-point rates and source-file hashes are saved
+in [the figure summary](figures/baseline/figures_summary.json).

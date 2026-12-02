@@ -1,0 +1,28 @@
+{
+  "run": "run_20261125T200445_061427Z",
+  "subset": "test",
+  "samples": 3904,
+  "checkpoint_epoch": 16,
+  "checkpoint_sha256": "dc4e1b07bbf491161a8c9966dc90490f4217456f3e6b4c4725cbc14fd4a60657",
+  "fixed_threshold": 0.61,
+  "roc_auc": 0.8944131575429057,
+  "tpr_at_fixed_threshold": 0.5457063711911357,
+  "fpr_at_fixed_threshold": 0.027660174992943834,
+  "confusion_matrix": [
+    [
+      3445,
+      98
+    ],
+    [
+      164,
+      197
+    ]
+  ],
+  "source_sha256": {
+    "history.json": "175451eddab9a6acf887f36a7bb8304ebb1f13bb530624dc08a90558d2fadd1e",
+    "test_evaluation.json": "4729f81ff8c9ab218cc980f578ce07955c1ab2b8fe1f5ecc0c181ddd05611f53",
+    "test_predictions.csv": "7660f23b6e104c10f2c876e9e43c6a32988ac9309f89d958a2043aced2575cf8",
+    "threshold_selection.json": "dbff2beecb05141ab50758eb47c7ce54ee3c9375aa875f8bd61593a88bb372db"
+  },
+  "note": "Figures and AUC computed from saved results. No training, inference or threshold selection performed."
+}

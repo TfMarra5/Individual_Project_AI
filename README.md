@@ -224,6 +224,50 @@ An always-normal classifier achieves 90.75% accuracy but zero defective-class re
 
 See [evaluation results and limitations](docs/evaluation.md).
 
+## Evaluation figures
+
+The figures below summarize the saved baseline results.
+The model uses checkpoint epoch 16 and the validation-selected
+classification threshold of 0.61.
+
+### Training and validation loss
+
+![Training and validation loss](docs/figures/baseline/training_validation_loss.png)
+
+The dashed line identifies the checkpoint selected by validation F1.
+It does not necessarily indicate the lowest validation loss.
+
+### Test confusion matrix
+
+![Test confusion matrix](docs/figures/baseline/test_confusion_matrix.png)
+
+The model detected 197 of 361 defective patches and missed 164.
+There were 98 false alarms among 3,543 normal patches.
+
+### Test ROC curve
+
+![Test ROC curve](docs/figures/baseline/test_roc_curve.png)
+
+ROC AUC summarizes how well the scores rank defective patches above
+normal patches. The highlighted point uses the fixed threshold of 0.61.
+The test curve is not used to select a new threshold.
+
+See the [figure summary](docs/figures/baseline/figures_summary.json)
+for AUC, operating-point rates and source hashes, and the
+[evaluation report](docs/evaluation.md) for methodology and limitations.
+
+### Generate the figures
+
+With the project virtual environment activated:
+
+```powershell
+python -m pip install matplotlib
+python plot_evaluation.py
+```
+
+The script uses saved training history and test predictions.
+It does not retrain the model or run inference.
+
 ## Remaining work and limitations
 
 - Confirm dataset provenance, version and license.
