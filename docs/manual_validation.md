@@ -77,8 +77,18 @@ On 2026-12-02, the operator confirmed the complete sequence:
 - The line remained stopped until a separate Start command.
 - A new cycle then operated successfully.
 
-## Checks still to record
+## Shared controls and emergency recovery
 
-- Confirm shared Main and Sorting controls during Stop/Resume.
-- Confirm that releasing emergency stop alone does not restart the line.
-- Confirm idle state after Reset and restart only after a separate Start.
+On 2026-12-02, the operator confirmed:
+
+- A cycle started from Main could be stopped from Sorting.
+- Stop preserved the active piece position and ID.
+- Start / Resume from Main resumed the same cycle successfully.
+- The emergency-stop checkbox remained synchronized between Main and Sorting.
+- Clearing emergency stop left the controller in fault without restarting.
+- Remove piece followed by Reset returned the controller to idle with running disabled.
+- A separate Start command began a new cycle.
+
+All manual checks listed in this validation record are complete.
+This confirms the observed integration behaviour, not classifier accuracy
+or suitability for physical machinery.
