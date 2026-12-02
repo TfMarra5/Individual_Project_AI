@@ -218,6 +218,11 @@ Manual checks have demonstrated image classification, invalid-size rejection, ac
 
 A manual check with no active piece demonstrated contradictory pusher signals, immediate fault latching, persistence of the fault after clearing the injection, and return to idle after Reset.
 
+The [manual integration validation record](manual_validation.md) documents
+the checks performed on 2026-12-02, including observed scores, separate
+session totals, a dataset-labelled defect accepted by the classifier,
+and checks still requiring confirmation.
+
 ## Remaining work
 
 - Consider independent sensor-failure injection as a further extension.

@@ -227,7 +227,6 @@ See [evaluation results and limitations](docs/evaluation.md).
 ## Remaining work and limitations
 
 - Confirm dataset provenance, version and license.
-- Reconcile the process specification with implemented behaviour.
 - Independent sensor-failure injection remains a possible extension.
 - Complete final documentation, references and presentation.
 - Check the implementation against the original assignment requirements.
@@ -241,3 +240,4 @@ The Python application is not a safety controller.
 - [Process specification](docs/project_description.md)
 - [Dataset preparation](docs/dataset.md)
 - [Evaluation](docs/evaluation.md)
+- [Manual integration validation](docs/manual_validation.md)
