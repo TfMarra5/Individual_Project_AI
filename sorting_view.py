@@ -4,6 +4,8 @@ import time
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from ui_theme import PALETTES
+from conveyor_canvas import ConveyorCanvas
+from event_log import EventLog
 
 from process_simulation import ProcessSimulation, State
 
@@ -23,6 +25,7 @@ class SortingView:
         self.executor = ThreadPoolExecutor(max_workers=1)
         self.closed = False
         self.last_tick = time.monotonic()
+        self.events = EventLog()
 
         ttk.Label(
             frame, text="Conveyor and Sorting",
@@ -59,9 +62,8 @@ class SortingView:
             frame, textvariable=self.file_text, wraplength=740
         ).pack(anchor="w", pady=8)
 
-        self.canvas = tk.Canvas(
-            frame, height=280, background="#f1f5f9",
-            highlightthickness=0,
+        self.canvas = ConveyorCanvas(
+            frame, self.colors, height=280
         )
         self.canvas.pack(fill="x", pady=8)
 
@@ -211,6 +213,7 @@ class SortingView:
             self.begin_inference()
 
         self.collect_inference()
+        self.events.observe(self.sim)
 
         # This first UI version runs one selected piece per Start.
         if previous_state != State.IDLE and self.sim.state == State.IDLE:
@@ -221,7 +224,7 @@ class SortingView:
 
     def apply_theme(self, colors):
         self.colors = colors
-        self.canvas.configure(background=colors["canvas"])
+        self.canvas.set_colors(colors)
         self.render()
 
     def render(self):
@@ -246,79 +249,7 @@ class SortingView:
         )
         self.alarm.set(f"Alarm: {sim.alarm or 'none'}")
 
-        canvas = self.canvas
-        canvas.delete("all")
-        width = max(canvas.winfo_width(), 700)
-        left, right = 40, width - 70
-
-        def x(position):
-            return left + (right - left) * position / 100.0
-
-        canvas.create_rectangle(
-            left, 100, right, 160,
-            fill=p["belt"],
-            outline=p["border"],
-        )
-
-        for position, name in [
-            (0, "Loading"),
-            (30, "Camera"),
-            (70, "Sorting"),
-            (100, "Accepted"),
-        ]:
-            px = x(position)
-            canvas.create_line(
-                px, 80, px, 170,
-                dash=(4, 4),
-                fill=p["muted"],
-            )
-            canvas.create_text(
-                px, 65, text=name, fill=p["text"]
-            )
-
-        sort_x = x(70)
-        canvas.create_rectangle(
-            sort_x - 40, 215, sort_x + 40, 265,
-            fill=p["reject_bg"],
-            outline=p["reject_text"],
-        )
-        canvas.create_text(
-            sort_x, 245,
-            text="Reject bin",
-            fill=p["reject_text"],
-        )
-
-        extension = sim.pusher_position * 75
-        canvas.create_rectangle(
-            sort_x - 8, 85, sort_x + 8, 100 + extension,
-            fill=p["actuator"],
-            outline=p["border"],
-        )
-
-        if sim.piece is not None and not sim.piece.counted:
-            piece = sim.piece
-            color = (
-                "#94a3b8" if piece.defective is None
-                else "#ef4444" if piece.defective
-                else "#22c55e"
-            )
-            px = x(piece.position)
-            py = 130
-
-            if sim.state == State.EXTENDING:
-                py += sim.pusher_position * 90
-
-            canvas.create_rectangle(
-                px - 17, py - 17, px + 17, py + 17,
-                fill=color,
-                outline=p["text"],
-            )
-            canvas.create_text(
-                px, py,
-                text=str(piece.piece_id),
-                fill="#0f172a",
-            )
-
+        self.canvas.render(sim)
 
     def close(self):
         self.closed = True

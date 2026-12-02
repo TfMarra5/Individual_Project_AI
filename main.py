@@ -22,53 +22,53 @@ class FabricApp:
         self.preview_photo = None
 
         root.title("Fabric Inspection — Individual Project AI")
-        root.geometry("1100x850")
-        root.minsize(1000, 800)
+        # Size from the screen so 1366x768 laptops and scaled displays fit.
+        width = min(1500, max(900, root.winfo_screenwidth() - 80))
+        height = min(900, max(560, root.winfo_screenheight() - 120))
+        root.geometry(f"{width}x{height}+20+20")
+        root.minsize(900, 560)
 
         self.theme = ThemeManager(root)
-        self.theme_name = tk.StringVar(value="Light")
+        self.theme_name = tk.StringVar(value="Dark")
         self.theme.apply(self.theme_name.get())
 
         header = ttk.Frame(root, style="Header.TFrame")
-        header.pack(fill="x", padx=24, pady=(20, 20))
-
-        heading = ttk.Frame(header, style="Header.TFrame")
-        heading.pack(side="left", fill="x", expand=True)
+        header.pack(fill="x", padx=12, pady=(8, 6))
 
         ttk.Label(
-            heading,
-            text="Fabric Inspection",
-            font=("Segoe UI", 26, "bold"),
+            header,
+            text="Fabric Inspection AI",
+            font=("Segoe UI", 15, "bold"),
             style="Header.TLabel",
-        ).pack(anchor="w")
+        ).pack(side="left")
 
         ttk.Label(
-            heading,
-            text="AI fabric inspection and sorting — educational simulation",
+            header,
+            text="  |  educational simulation",
             style="Subtitle.TLabel",
-        ).pack(anchor="w", pady=(6, 0))
+        ).pack(side="left")
 
         theme_controls = ttk.Frame(header, style="Header.TFrame")
-        theme_controls.pack(side="right", padx=(16, 0))
+        theme_controls.pack(side="right")
 
         ttk.Label(
             theme_controls,
             text="Appearance",
             style="Subtitle.TLabel",
-        ).pack(anchor="w", pady=(0, 5))
+        ).pack(side="left", padx=(0, 8))
 
         theme_selector = ttk.Combobox(
             theme_controls,
             textvariable=self.theme_name,
             values=("Light", "Dark"),
             state="readonly",
-            width=10,
+            width=8,
         )
-        theme_selector.pack()
+        theme_selector.pack(side="left")
         theme_selector.bind("<<ComboboxSelected>>", self.change_theme)
 
         notebook = ttk.Notebook(root)
-        notebook.pack(fill="both", expand=True, padx=24, pady=(0, 24))
+        notebook.pack(fill="both", expand=True, padx=12, pady=(0, 12))
 
         screens = {
             "Main": "Production overview and start/stop controls will appear here.",
@@ -79,7 +79,9 @@ class FabricApp:
         }
 
         for title, description in screens.items():
-            frame = ttk.Frame(notebook, padding=24)
+            frame = ttk.Frame(
+                notebook, padding=0 if title == "Main" else 24
+            )
             notebook.add(frame, text=title)
 
             if title == "Main":
@@ -123,13 +125,16 @@ class FabricApp:
             foreground=colors["muted"],
         )
         self.sorting_view.apply_theme(colors)
+        self.main_view.apply_theme(colors)
         self.plc_view.apply_theme(colors)
 
     def close(self):
+        self.main_view.close()
         self.plc_view.close()
         self.statistics_view.close()
         self.sorting_view.close()
         self.root.destroy()
+
         
     def build_inspection(self, frame):
         ttk.Label(
